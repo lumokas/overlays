@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Business Podcast Overlay — Design Gallery</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --accent: #2563eb;
+    --accent-teal: #1d9e75;
+    --bg-dark-solid: #1a1a2e;
+    --bg-dark: #0a0a14;
+    --feed-bg: #1a1a2e;
+    --feed-bg-alt: #1e1e30;
+    --font: 'DM Sans', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: #f5f5f5; color: #1a1a1a; padding: 2rem 1rem 3rem; min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #111; color: #e0e0e0; }
+    .page-title, .section-title { color: #e0e0e0; }
+    .page-sub, .section-sub, .section-desc { color: #888; }
+    .tab-btn { background: #1a1a1a; color: #999; border-color: #333; }
+    .tab-btn.active { background: #1e3a5f; color: #93bbff; border-color: #2563eb; }
+    .tab-btn .tab-badge { color: #93bbff; background: rgba(37,99,235,0.2); }
+    .controls button { background: #222; color: #ccc; border-color: #333; }
+    .controls button.active-btn { background: #1e3a5f; color: #93bbff; border-color: #2563eb; }
+    .speaker-toggle { background: #1a1a1a; border-color: #333; }
+    .speaker-toggle button { color: #999; border-color: #333; }
+    .speaker-toggle button.active { background: #1e3a5f; color: #93bbff; }
+    .legend-item { color: #999; }
+    .note-box { background: #1a1a1a; border-color: #333; color: #aaa; }
+    .note-box strong { color: #ccc; }
+    .changed-box { background: #1f1a0a; border-color: #4a3a10; color: #d4b46a; }
+    .changed-box strong { color: #e8c878; }
+  }
+
+  /* === PAGE HEADER === */
+  .page-title { font-size: 26px; font-weight: 600; margin-bottom: 4px; text-align: center; }
+  .page-sub { font-size: 14px; color: #666; margin-bottom: 2rem; text-align: center; max-width: 640px; }
+  .mockup-container { width: 100%; max-width: 940px; }
+
+  /* === TAB NAVIGATION === */
+  .tabs { display: flex; gap: 6px; margin-bottom: 1.5rem; justify-content: center; flex-wrap: wrap; }
+  .tab-btn { font-family: var(--font); font-size: 13px; font-weight: 500; padding: 8px 16px; border: 1px solid #ccc; border-radius: 6px; background: #fff; color: #555; cursor: pointer; transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px; }
+  .tab-btn:hover { border-color: #999; }
+  .tab-btn.active { background: #e6f1fb; color: #185fa5; border-color: #85b7eb; }
+  .tab-btn .tab-badge { font-size: 9px; padding: 1px 5px; border-radius: 3px; background: #e6f1fb; color: #185fa5; font-weight: 600; letter-spacing: 0.3px; }
+  .tab-content { display: none; }
+  .tab-content.visible { display: block; }
+
+  /* === DESIGN HEADERS === */
+  .section-title { font-size: 18px; font-weight: 600; margin-bottom: 2px; }
+  .section-sub { font-size: 14px; color: #666; margin-bottom: 0.75rem; }
+  .section-desc { font-size: 13px; color: #666; line-height: 1.55; margin-bottom: 1rem; max-width: 720px; }
+  .changed-box { margin-bottom: 1rem; padding: 0.75rem 1rem; background: #fff9e8; border: 1px solid #f0dd94; border-radius: 8px; font-size: 13px; color: #7a5f0a; line-height: 1.55; }
+  .changed-box strong { font-weight: 600; color: #5a4200; display: block; margin-bottom: 2px; }
+
+  /* === SHARED FRAME STYLES === */
+  .frame { position: relative; width: 100%; aspect-ratio: 16/9; border-radius: 10px; overflow: hidden; font-family: var(--font); box-shadow: 0 8px 32px rgba(0,0,0,0.18); }
+  .frame-solid { background: var(--bg-dark-solid); }
+  .frame-deep { background: var(--bg-dark); }
+
+  /* === FEED PLACEHOLDERS === */
+  .feed-placeholder { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .feed-placeholder .circle { width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,0.06); display: flex; align-items: center; justify-content: center; }
+  .feed-placeholder .circle span { color: rgba(255,255,255,0.22); font-size: 20px; }
+  .feed-placeholder p { color: rgba(255,255,255,0.22); font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; }
+
+  /* === SHOW BUG === */
+  .show-bug { position: absolute; top: 10px; left: 12px; display: flex; align-items: center; gap: 6px; z-index: 10; }
+  .show-bug .logo-box { background: var(--accent); color: #fff; font-weight: 600; font-size: 11px; padding: 3px 8px; border-radius: 3px; letter-spacing: 0.5px; }
+  .show-bug .show-name { color: rgba(255,255,255,0.85); font-size: 10px; font-weight: 500; letter-spacing: 0.3px; }
+
+  /* Smaller variant for split-screen and inset layouts */
+  .show-bug-sm .logo-box { font-size: 10px; padding: 2px 7px; }
+  .show-bug-sm .show-name { font-size: 9px; }
+
+  /* Offset variants */
+  .bug-offset-sidebar { left: 140px; }
+
+  /* === TOPIC BANNER === */
+  .topic-banner { position: absolute; top: 10px; z-index: 10; display: flex; align-items: center; }
+  .topic-banner .label { background: var(--accent); color: #fff; font-size: 9px; font-weight: 600; padding: 3px 7px; border-radius: 3px 0 0 3px; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; }
+  .topic-banner .topic-text { background: rgba(0,0,0,0.7); color: rgba(255,255,255,0.92); font-size: 10px; padding: 3px 10px; border-radius: 0 3px 3px 0; white-space: nowrap; }
+  .topic-banner-sm .label { font-size: 8px; padding: 2px 6px; }
+  .topic-banner-sm .topic-text { font-size: 9px; padding: 2px 8px; }
+
+  .topic-right { right: 12px; }
+  .topic-center { left: 50%; transform: translateX(-50%); }
+  .topic-inset-center { left: 50%; transform: translateX(-50%); top: 8px; }
+
+  /* === SEGMENT SIDEBAR (floating overlay style) === */
+  .segment-sidebar-float { position: absolute; z-index: 10; width: 130px; }
+  .segment-sidebar-float.style-original { top: 42px; right: 12px; }
+  .segment-sidebar-float.style-split { top: 32px; right: 8px; width: 115px; }
+
+  .sidebar-header { font-size: 8px; color: rgba(255,255,255,0.45); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 5px; padding-left: 2px; }
+  .seg-item { display: flex; align-items: flex-start; gap: 5px; padding: 3px 5px; border-radius: 3px; margin-bottom: 2px; }
+  .seg-item.active { background: rgba(37,99,235,0.22); }
+  .seg-item .seg-dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 3px; flex-shrink: 0; }
+  .seg-item.active .seg-dot { background: var(--accent); }
+  .seg-item.done .seg-dot { background: rgba(255,255,255,0.2); }
+  .seg-item.upcoming .seg-dot { background: rgba(255,255,255,0.12); }
+  .seg-item .seg-label { font-size: 8px; color: rgba(255,255,255,0.5); line-height: 1.3; }
+  .seg-item.active .seg-label { color: rgba(255,255,255,0.92); font-weight: 500; }
+  .seg-item.done .seg-label { color: rgba(255,255,255,0.25); }
+
+  /* Float variant text sizing */
+  .segment-sidebar-float.style-original .seg-item .seg-label,
+  .segment-sidebar-float.style-original .sidebar-header { font-size: 8px; }
+  .segment-sidebar-float.style-split .seg-item .seg-label { font-size: 7px; }
+  .segment-sidebar-float.style-split .sidebar-header { font-size: 7px; }
+  .segment-sidebar-float.style-split .seg-item .seg-dot { width: 4px; height: 4px; }
+
+  /* === LOWER THIRDS === */
+  .lt { position: absolute; z-index: 10; display: flex; align-items: stretch; }
+  .lt-accent { width: 3px; border-radius: 2px 0 0 2px; }
+  .lt-accent-blue { background: var(--accent); }
+  .lt-accent-teal { background: var(--accent-teal); }
+  .lt-content { background: rgba(0,0,0,0.74); padding: 5px 10px; border-radius: 0 4px 4px 0; }
+  .lt-name { color: #fff; font-size: 12px; font-weight: 500; line-height: 1.3; }
+  .lt-title { color: rgba(255,255,255,0.6); font-size: 9px; line-height: 1.3; margin-top: 1px; }
+  .lt-sm .lt-content { padding: 4px 9px; }
+  .lt-sm .lt-name { font-size: 11px; }
+  .lt-sm .lt-title { font-size: 8px; }
+
+  /* === SPONSOR BAR (bottom) === */
+  .sponsor-bar { position: absolute; bottom: 0; left: 0; right: 0; height: 24px; background: rgba(0,0,0,0.85); display: flex; align-items: center; z-index: 10; padding: 0 12px; gap: 14px; }
+  .sponsor-bar .spon-label { font-size: 7px; color: rgba(255,255,255,0.3); text-transform: uppercase; letter-spacing: 0.8px; flex-shrink: 0; }
+  .sponsor-bar .spon-logos { display: flex; align-items: center; gap: 12px; flex: 1; }
+  .sponsor-bar .spon-logo { font-size: 9px; color: rgba(255,255,255,0.45); font-weight: 500; }
+  .sponsor-bar .spon-sep { color: rgba(255,255,255,0.15); font-size: 9px; }
+  .sponsor-bar .spon-right { font-size: 8px; color: rgba(255,255,255,0.3); flex-shrink: 0; }
+
+  /* === SCROLLING NEWS TICKER === */
+  .ticker-row { background: rgba(0,0,0,0.85); display: flex; align-items: center; overflow: hidden; position: relative; height: 22px; }
+  .ticker-row .ticker-label { background: var(--accent); color: #fff; font-size: 8px; font-weight: 600; padding: 0 8px; height: 100%; display: flex; align-items: center; letter-spacing: 0.5px; text-transform: uppercase; flex-shrink: 0; z-index: 2; }
+  .ticker-scroll-wrap { flex: 1; overflow: hidden; position: relative; height: 100%; display: flex; align-items: center; }
+  .ticker-scroll { display: flex; gap: 32px; white-space: nowrap; animation: tickerScroll 28s linear infinite; font-size: 9px; color: rgba(255,255,255,0.6); padding-left: 12px; }
+  .ticker-scroll .ticker-item { display: flex; align-items: center; gap: 6px; }
+  .ticker-scroll .ticker-dot { width: 3px; height: 3px; border-radius: 50%; background: rgba(37,99,235,0.6); flex-shrink: 0; }
+  @keyframes tickerScroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+
+  /* === SPONSOR SIDEBAR (left panel variant) === */
+  .spon-sidebar-title { font-size: 8px; color: rgba(255,255,255,0.35); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; padding-left: 2px; }
+  .spon-sidebar-item { padding: 6px 6px; border-radius: 4px; margin-bottom: 4px; background: rgba(255,255,255,0.04); }
+  .spon-sidebar-item .spon-name { font-size: 10px; color: rgba(255,255,255,0.6); font-weight: 500; }
+  .spon-sidebar-item .spon-type { font-size: 7px; color: rgba(255,255,255,0.3); text-transform: uppercase; letter-spacing: 0.4px; margin-top: 1px; }
+  .spon-sidebar-divider { height: 1px; background: rgba(255,255,255,0.08); margin: 8px 0; }
+  .spon-sidebar-ep { font-size: 9px; color: rgba(255,255,255,0.35); padding-left: 2px; }
+
+  /* ============================================
+     DESIGN 1 — Original single feed (edge-to-edge)
+     ============================================ */
+  .d1-feeds { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+
+  /* ============================================
+     DESIGN 2 — Original split-screen (edge-to-edge)
+     ============================================ */
+  .d2-feeds { position: absolute; top: 0; left: 0; right: 0; bottom: 24px; display: flex; }
+  .d2-feed { flex: 1; display: flex; align-items: center; justify-content: center; position: relative; }
+  .d2-feed-left { background: var(--feed-bg); }
+  .d2-feed-right { background: var(--feed-bg-alt); }
+  .d2-feed-divider { width: 2px; background: rgba(37,99,235,0.5); flex-shrink: 0; z-index: 5; }
+
+  /* ============================================
+     DESIGN 3 — Split-screen Inset A (segment sidebar)
+     ============================================ */
+  .d3-layout { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 130px; grid-template-rows: 1fr; }
+  .d3-feeds { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 36px 14px 28px 14px; }
+  .d3-feed { flex: 1; height: 100%; border: 2px solid rgba(37,99,235,0.5); border-radius: 6px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+  .d3-feed-left { background: var(--feed-bg); }
+  .d3-feed-right { background: var(--feed-bg-alt); }
+  .d3-sidebar-panel { background: rgba(0,0,0,0.5); border-left: 1px solid rgba(37,99,235,0.25); padding: 10px 8px; display: flex; flex-direction: column; }
+
+  /* ============================================
+     DESIGN 4 — Split-screen Inset B (dual sidebars + ticker) — MODIFIED
+     ============================================ */
+  .d4-layout { position: absolute; inset: 0; display: grid; grid-template-columns: 130px 1fr 130px; grid-template-rows: 1fr 22px; }
+  .d4-left-panel { background: rgba(0,0,0,0.5); border-right: 1px solid rgba(37,99,235,0.25); padding: 34px 8px 10px 8px; display: flex; flex-direction: column; grid-row: 1; grid-column: 1; }
+  .d4-feeds { grid-row: 1; grid-column: 2; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 36px 10px 6px 10px; }
+  .d4-feed { flex: 1; height: 100%; border: 2px solid rgba(37,99,235,0.5); border-radius: 6px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+  .d4-feed-left { background: var(--feed-bg); }
+  .d4-feed-right { background: var(--feed-bg-alt); }
+  .d4-right-panel { background: rgba(0,0,0,0.5); border-left: 1px solid rgba(37,99,235,0.25); padding: 34px 8px 10px 8px; display: flex; flex-direction: column; grid-row: 1; grid-column: 3; }
+  .d4-ticker { grid-row: 2; grid-column: 1 / -1; }
+
+  /* ============================================
+     DESIGN 5 — Single-feed Inset A (segment sidebar)
+     ============================================ */
+  .d5-layout { position: absolute; top: 0; left: 0; right: 0; bottom: 24px; display: grid; grid-template-columns: 1fr 130px; }
+  .d5-feed-area { display: flex; align-items: center; justify-content: center; padding: 36px 14px 14px 14px; }
+  .d5-feed { flex: 1; height: 100%; border: 2px solid rgba(37,99,235,0.5); border-radius: 6px; display: flex; align-items: center; justify-content: center; position: relative; background: var(--feed-bg); overflow: hidden; }
+  .d5-sidebar { background: rgba(0,0,0,0.5); border-left: 1px solid rgba(37,99,235,0.25); padding: 10px 8px; }
+
+  /* ============================================
+     DESIGN 6 — Single-feed Inset B (dual sidebars + ticker) — MODIFIED
+     ============================================ */
+  .d6-layout { position: absolute; inset: 0; display: grid; grid-template-columns: 130px 1fr 130px; grid-template-rows: 1fr 22px; }
+  .d6-left-panel { background: rgba(0,0,0,0.5); border-right: 1px solid rgba(37,99,235,0.25); padding: 34px 8px 10px 8px; grid-row: 1; grid-column: 1; }
+  .d6-feed-area { grid-row: 1; grid-column: 2; display: flex; align-items: center; justify-content: center; padding: 36px 14px 10px 14px; }
+  .d6-feed { flex: 1; height: 100%; border: 2px solid rgba(37,99,235,0.5); border-radius: 6px; display: flex; align-items: center; justify-content: center; position: relative; background: var(--feed-bg); overflow: hidden; }
+  .d6-right-panel { background: rgba(0,0,0,0.5); border-left: 1px solid rgba(37,99,235,0.25); padding: 34px 8px 10px 8px; grid-row: 1; grid-column: 3; }
+  .d6-ticker { grid-row: 2; grid-column: 1 / -1; }
+
+  /* === LOWER THIRD POSITIONS PER DESIGN === */
+  .lt-d1 { bottom: 28px; left: 12px; }
+  .lt-d2-host { bottom: 30px; left: 10px; }
+  .lt-d2-guest { bottom: 30px; right: 130px; }
+  .lt-d3-host { bottom: 32px; left: 18px; }
+  .lt-d3-guest { bottom: 32px; right: 145px; }
+  .lt-d4-host { bottom: 28px; left: 135px; }
+  .lt-d4-guest { bottom: 28px; right: 142px; }
+  .lt-d5 { bottom: 34px; left: 24px; }
+  .lt-d6 { bottom: 36px; left: 148px; }
+
+  /* === SPEAKER TOGGLE === */
+  .speaker-toggle { display: inline-flex; border: 1px solid #ccc; border-radius: 6px; overflow: hidden; background: #fff; }
+  .speaker-toggle button { font-family: var(--font); font-size: 12px; padding: 6px 14px; border: none; background: transparent; color: #555; cursor: pointer; border-right: 1px solid #eee; transition: all 0.15s; }
+  .speaker-toggle button:last-child { border-right: none; }
+  .speaker-toggle button.active { background: #e6f1fb; color: #185fa5; font-weight: 500; }
+
+  /* === CONTROLS & LEGEND === */
+  .controls { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
+  .controls .control-label { font-size: 11px; color: #888; letter-spacing: 0.3px; text-transform: uppercase; margin-right: 4px; margin-left: 8px; }
+  .controls button { font-family: var(--font); font-size: 12px; padding: 6px 14px; cursor: pointer; border-radius: 6px; border: 1px solid #ccc; background: #fff; color: #333; transition: all 0.15s; }
+  .controls button:hover { border-color: #999; }
+  .controls button.active-btn { background: #e6f1fb; color: #185fa5; border-color: #85b7eb; }
+  .legend { margin-top: 1rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 6px; }
+  .legend-item { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; color: #666; line-height: 1.45; }
+  .legend-swatch { width: 13px; height: 13px; border-radius: 3px; flex-shrink: 0; margin-top: 2px; }
+  .note-box { margin-top: 1.25rem; padding: 1rem 1.25rem; background: #fafafa; border: 1px solid #e5e5e5; border-radius: 8px; font-size: 13px; color: #555; line-height: 1.6; }
+  .note-box strong { font-weight: 600; color: #333; }
+</style>
+</head>
+<body>
+  <p class="page-title">Business podcast overlay — design gallery</p>
+  <p class="page-sub">Six interactive mockups exploring different approaches to overlays for a 3-hour weekly business podcast. Toggle elements on and off within each design to preview combinations.</p>
+
+  <div class="mockup-container">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="showTab(1)">1. Single — original</button>
+      <button class="tab-btn" onclick="showTab(2)">2. Split — original</button>
+      <button class="tab-btn" onclick="showTab(3)">3. Split A — inset</button>
+      <button class="tab-btn" onclick="showTab(4)">4. Split B — dual sidebars <span class="tab-badge">UPDATED</span></button>
+      <button class="tab-btn" onclick="showTab(5)">5. Single A — inset</button>
+      <button class="tab-btn" onclick="showTab(6)">6. Single B — dual sidebars <span class="tab-badge">UPDATED</span></button>
+    </div>
+
+    <!-- ======================================================
+         DESIGN 1 — Original single feed
+         ====================================================== -->
+    <div class="tab-content visible" id="tab-1">
+      <p class="section-title">1. Original single feed</p>
+      <p class="section-sub">Edge-to-edge video with floating overlay elements</p>
+      <p class="section-desc">The starting point — a single 16:9 video fills the frame, with the show bug, topic banner, segment sidebar, lower third, and sponsor bar all floating on top of the video. This is the most common approach for YouTube podcasts and is the closest analogue to how most business channels present a single on-camera speaker.</p>
+
+      <div class="frame frame-solid">
+        <div class="d1-feeds">
+          <div class="feed-placeholder"><div class="circle"><span>&#9654;</span></div><p>Video feed</p></div>
+        </div>
+        <div class="show-bug" id="d1-bug">
+          <div class="logo-box">YCN</div>
+          <span class="show-name">Your Channel Name</span>
+        </div>
+        <div class="topic-banner topic-right" id="d1-topic">
+          <span class="label">Now</span>
+          <span class="topic-text">Private credit &amp; direct lending</span>
+        </div>
+        <div class="segment-sidebar-float style-original" id="d1-sidebar">
+          <div class="sidebar-header">Segments</div>
+          <div class="seg-item done"><div class="seg-dot"></div><div class="seg-label">Intro &amp; market recap</div></div>
+          <div class="seg-item done"><div class="seg-dot"></div><div class="seg-label">Sarah Chen — VC landscape</div></div>
+          <div class="seg-item active"><div class="seg-dot"></div><div class="seg-label">Mark Torres — private credit</div></div>
+          <div class="seg-item upcoming"><div class="seg-dot"></div><div class="seg-label">Lisa Park — AI in fintech</div></div>
+          <div class="seg-item upcoming"><div class="seg-dot"></div><div class="seg-label">Roundtable discussion</div></div>
+          <div class="seg-item upcoming"><div class="seg-dot"></div><div class="seg-label">Listener Q&amp;A</div></div>
+          <div class="seg-item upcoming"><div class="seg-dot"></div><div class="seg-label">Week ahead preview</div></div>
+        </div>
+        <div class="lt lt-d1" id="d1-lt">
+          <div class="lt-accent lt-accent-blue"></div>
+          <div class="lt-content">
+            <div class="lt-name">Mark Torres</div>
+            <div class="lt-title">Managing Director, Ares Capital</div>
+          </div>
+        </div>
+        <div class="sponsor-bar" id="d1-sponsors">
+          <span class="spon-label">Presented by</span>
+          <div class="spon-logos">
+            <span class="spon-logo">SponsorOne</span><span class="spon-sep">|</span>
+            <span class="spon-logo">PartnerCo</span><span class="spon-sep">|</span>
+            <span class="spon-logo">BrandThree</span>
+          </div>
+          <span class="spon-right">EP 47 &middot; Apr 16</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="active-btn" onclick="toggleEl('d1-bug',this)">Show bug</button>
+        <button class="active-btn" onclick="toggleEl('d1-topic',this)">Topic banner</button>
+        <button class="active-btn" onclick="toggleEl('d1-sidebar',this)">Segment sidebar</button>
+        <button class="active-btn" onclick="toggleEl('d1-lt',this)">Lower third</button>
+        <button class="active-btn" onclick="toggleEl('d1-sponsors',this)">Sponsor bar</button>
+      </div>
+
+      <div class="legend">
+        <div class="legend-item"><div class="legend-swatch" style="background:#2563eb"></div>Show bug — persistent branding, top-left</div>
+        <div class="legend-item"><div class="legend-swatch" style="background:rgba(0,0,0,0.7);border:1px solid rgba(255,255,255,0.2)"></div>Topic banner — current segment topic, top-right</div>
+        <div class="legend-item"><div class="legend-swatch" style="background:rgba(37,99,235,0.25);border:1px solid rgba(37,99,235,0.5)"></div>Segment sidebar — rundown with active indicator</div>
+        <div class="legend-item"><div class="legend-swatch" style="background:rgba(0,0,0,0.72);border-left:3px solid #2563eb"></div>Lower third — guest name, title, company</div>
+        <div class="legend-item"><div class="legend-swatch" style="background:rgba(0,0,0,0.8)"></div>Sponsor bar — sponsor logos + episode info</div>
+      </div>
+
+      <div class="note-box">
+        <strong>Usage notes:</strong> The show bug and sponsor bar should remain persistent throughout the episode. The topic banner and lower third update per segment. The segment sidebar can appear at the start of each segment then fade after ~30 seconds to keep the frame clean during interviews.
+      </div>
+    </div>
+
+    <!-- ======================================================
+         DESIGN 2 — Original split-screen
+         ====================================================== -->
+    <div class="tab-content" id="tab-2">
+      <p class="section-title">2. Original split-screen</p>
+      <p class="section-sub">Two edge-to-edge feeds side-by-side with floating overlays</p>
+      <p class="section-desc">The split-screen equivalent of design 1 — host on the left, guest on the right, with a thin blue divider between them. Topic banner sits centred over the divider for balance. Each feed gets its own colour-coded lower third (blue for host, teal for guest).</p>
+
+      <div class="frame frame-deep">
+        <div class="d2-feeds">
+          <div class="d2-feed d2-feed-left">
+            <div class="feed-placeholder"><div class="circle"><span>&#9654;</span></div><p>Host</p></div>
+          </div>
+          <div class="d2-feed-divider"></div>
+          <div class="d2-feed d2-feed-right">
+            <div class="feed-placeholder"><div class="circle"><span>&#9654;</span></div><p>Guest</p></div>
+          </div>
+        </div>
+        <div class="show-bug show-bug-sm" id="d2-bug">
+          <div class="logo-box">YCN</div>
+          <span class="show-name">Your Channel Name</span>
+        </div>
+        <div class="topic-banner topic-banner-sm topic-inset-center" id="d2-topic">
+          <span class="label">Now</span>
+          <span class="topic-text">Private credit &amp; direct lending</span>
+        </div>
+        <div class="segment-sidebar-float style-split" id="d2-sidebar">
+          <div class="sidebar-header">Segments</div>
+          <div class="seg-item done"><div class="seg-dot"></div><div class="seg-label">Intro &amp; market recap</div></div>
+          <div class="seg-item done"><div class="seg-dot"></div><div class="seg-label">Sarah Chen — VC landscape</div></div>
+          <div class="seg-item active"><div class="seg-dot"></div><div class="seg-label">Mark Torres — private credit</div></div>
+          <div class="seg-item upcoming"><div class="seg-dot"></div><div class="seg-label">Lisa Park — AI in fintech</div></div>
+          <div class="seg-item upcoming"><div class="seg-dot"></div><div class="seg-label">Roundtable discussion</div></div>
+          <div class="seg-item upcoming"><div class="seg-dot"></div><div class="seg-label">Listener Q&amp;A</div></div>
+          <div class="seg-item upcoming"><div class="seg-dot"></div><div class="seg-label">Week ahead preview</div></div>
+        </div>
+        <div class="lt lt-sm lt-d2-host" id="d2-lt-host">
+          <div class="lt-accent lt-accent-blue"></div>
+          <div class="lt-content"><div class="lt-name">James Mitchell</div><div class="lt-title">Host, Your Channel Name</div></div>
+        </div>
+        <div class="lt lt-sm lt-d2-guest" id="d2-lt-guest">
+          <div class="lt-accent lt-accent-teal"></div>
+          <div class="lt-content"><div class="lt-name">Mark Torres</div><div class="lt-title">Managing Director, Ares Capital</div></div>
+        </div>
+        <div class="sponsor-bar" id="d2-sponsors">
+          <span class="spon-label">Presented by</span>
+          <div class="spon-logos">
+            <span class="spon-logo">SponsorOne</span><span class="spon-sep">|</span>
+            <span class="spon-logo">PartnerCo</span><span class="spon-sep">|</span>
+            <span class="spon-logo">BrandThree</span>
+          </div>
+          <span class="spon-right">EP 47 &middot; Apr 16</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="active-btn" onclick="toggleEl('d2-bug',this)">Show bug</button>
+        <button class="active-btn" onclick="toggleEl('d2-topic',this)">Topic banner</button>
+        <button class="active-btn" onclick="toggleEl('d2-sidebar',this)">Segment sidebar</button>
+        <button class="active-btn" onclick="toggleEl('d2-lt-host',this)">Host lower third</button>
+        <button class="active-btn" onclick="toggleEl('d2-lt-guest',this)">Guest lower third</button>
+        <button class="active-btn" onclick="toggleEl('d2-sponsors',this)">Sponsor bar</button>
+      </div>
+
+      <div class="legend">
+        <div class="legend-item"><div class="legend-swatch" style="background:#2563eb"></div>Host lower third — blue accent</div>
+        <div class="legend-item"><div class="legend-swatch" style="background:#1d9e75"></div>Guest lower third — teal accent</div>
+        <div class="legend-item"><div class="legend-swatch" style="background:rgba(37,99,235,0.5);border:1px solid #2563eb"></div>Centre divider — thin branded line</div>
+        <div class="legend-item"><div class="legend-swatch" style="background:rgba(0,0,0,0.7);border:1px solid rgba(255,255,255,0.15)"></div>Topic banner — centred above divider</div>
+        <div class="legend-item"><div class="legend-swatch" style="background:rgba(37,99,235,0.22);border:1px solid rgba(37,99,235,0.4)"></div>Segment sidebar — semi-transparent overlay</div>
+        <div class="legend-item"><div class="legend-swatch" style="background:rgba(0,0,0,0.85)"></div>Sponsor bar — full-width beneath both feeds</div>
+      </div>
+
+      <div class="note-box">
+        <strong>Usage notes:</strong> Colour-coded accent bars on the lower thirds tell viewers who's who without needing to read the text. The segment sidebar sits over the guest feed rather than the host — since guests change each segment, the sidebar contextualises the guest's appearance.
+      </div>
+    </div>
+
+    <!-- ======================================================
+         DESIGN 3 — Split-screen Inset A
+         ====================================================== -->
+    <div class="tab-content" id="tab-3">
+      <p class="section-title">3. Split-screen A — inset feeds with segment panel</p>
+      <p class="section-sub">Inset feeds with blue borders and a dedicated segment sidebar on the right</p>
+      <p class="section-desc">A more polished take on the split-screen layout. Both video feeds shrink inward and gain a thin blue border, creating breathing room. The segment rundown lives in a permanent right-side panel rather than floating over the guest's video.</p>
+
+      <div class="changed-box">
+        <strong>What changed from Design 2</strong>
+        Video feeds are now inset with blue borders. The segment rundown has its own dedicated panel on the right instead of floating over the guest video. Lower thirds sit beneath each feed. Everything else (bug, topic banner, sponsor bar) stays in the same position.
+      </div>
+
+      <div class="frame frame-deep">
+        <div class="d3-layout">
+          <div class="d3-feeds">
+            <div class="d3-feed d3-feed-left">
+              <div class="feed-placeholder"><div class="circle"><span>&#9654;</span></div><p>Host</p></div>
+            </div>
+            <div class="d3-feed d3-feed-right">
+              <div class="feed-placeholder"><div class="circle"><span>&#9654;</span></div><p>Guest</p></div>
+            </div>
+          </div>
+          <div class="d3-sidebar-panel" id="d3-sidebar">
+            <div class="sidebar-header">Segments</div>
+            <div class="seg-item done"><div class="seg-dot"></div><div class="seg-label">Intro &amp; market recap</div></div>
+            <div class="seg-item done"><div class="seg-dot"></div><div class="seg-label">Sarah Chen — VC landscape</div></div>
+            <div class="seg-item active"><div class="seg-dot"></div><div class="seg-label">Mark Torres — private credit</div></div>
+            <div class="seg-item upcoming"><div class="seg-dot"></div><div class="seg-label">Lisa Park — AI in fintech</div></div>
+            <div class="seg-item upcoming"><div class="seg-dot"></div><div class="seg-label">Roundtable discussion</div></div>
+            <div class="seg-item upcoming"><div class="seg-dot"></div><div class="seg-label">Listener Q&amp;A</div></div>
+            <div class="seg-item upcoming"><div class="seg-dot"></div><div class="seg-label">Week ahead preview</div></div>
+          </div>
+        </div>
+        <div class="show-bug show-bug-sm" id="d3-bug">
+          <div class="logo-box">YCN</div>
+          <span class="show-name">Your Channel Name</span>
+        </div>
+        <div class="topic-banner topic-banner-sm topic-inset-center" id="d3-topic">
+          <span class="label">Now</span>
+          <span class="topic-text">Private credit &amp; direct lending</span>
+        </div>
+        <div class="lt lt-sm lt-d3-host" id="d3-lt-host">
+          <div class="lt-accent lt-accent-blue"></div>
+          <div class="lt-content"><div class="lt-name">James Mitchell</div><div class="lt-title">Host, Your Channel Name</div></div>
+        </div>
+        <div class="lt lt-sm lt-d3-guest" id="d3-lt-guest">
+          <div class="lt-accent lt-accent-teal"></div>
+          <div class="lt-content"><div class="lt-name">Mark Torres</div><div class="lt-title">Managing Director, Ares Capital</div></div>
+        </div>
+        <div class="sponsor-bar" id="d3-sponsors">
+          <span class="spon-label">Presented by</span>
+          <div class="spon-logos">
+            <span class="spon-logo">SponsorOne</span><span class="spon-sep">|</span>
+            <span class="spon-logo">PartnerCo</span><span class="spon-sep">|</span>
+            <span class="spon-logo">BrandThree</span>
+          </div>
+          <span class="spon-right">EP 47 &middot; Apr 16</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="active-btn" onclick="toggleEl('d3-bug',this)">Show bug</button>
+        <button class="active-btn" onclick="toggleEl('d3-topic',this)">Topic banner</button>
+        <button class="active-btn" onclick="toggleEl('d3-sidebar',this)">Segment sidebar</button>
+        <button class="active-btn" onclick="toggleEl('d3-lt-host',this)">Host lower third</button>
+        <button class="active-btn" onclick="toggleEl('d3-lt-guest',this)">Guest lower third</button>
+        <button class="active-btn" onclick="toggleEl('d3-sponsors',this)">Sponsor bar</button>
+      </div>
+
+      <div class="legend">
+        <div class="legend-item"><div class="legend-swatch" style="background:rgba(37,99,235,0.5);border:2px solid rgba(37,99,235,0.7)"></div>Inset feeds with blue border</div>
+        <div class="legend-item"><div class="legend-swatch" style="background:rgba(0,0,0,0.5);border-left:2px solid rgba(37,99,235,0.4)"></div>Dedicated segment panel — never covers video</div>
+        <div class="legend-item"><div class="legend-swatch" style="background:#2563eb"></div>Host lower third — blue accent</div>
+        <div class="legend-item"><div class="legend-swatch" style="background:#1d9e75"></div>Guest lower third — teal accent</div>
+      </div>
+
+      <div class="note-box">
+        <strong>Usage notes:</strong> The segment panel is always visible — it never covers the guest's face. Good for long-form interviews where viewers may want to see what's coming up without waiting for a sidebar overlay to fade in and out.
+      </div>
+    </div>
+
+    <!-- ======================================================
+         DESIGN 4 — Split-screen Inset B (MODIFIED)
+         ====================================================== -->
+    <div class="tab-content" id="tab-4">
+      <p class="section-title">4. Split-screen B — dual sidebars + ticker</p>
+      <p class="section-sub">Broadcast-style layout with sponsors left, segments right, and scrolling news ticker</p>
+      <p class="section-desc">The most "Bloomberg-like" of the options — dual sidebars frame the inset feeds symmetrically. The left panel gives sponsors proper real estate with tiered labelling, while the right panel holds the segment rundown. A scrolling ticker at the bottom can carry market headlines, episode promos, or live audience questions.</p>
+
+      <div class="changed-box">
+        <strong>What changed from Design 3</strong>
+        Sponsors moved from a bottom bar to a left sidebar with room for tiered labelling (title, segment, supporting). A scrolling news ticker replaces the sponsor bar. Channel name now sits at the top-left corner of the entire frame, with the topic banner at the top-right — sidebar titles shift down slightly so they don't conflict.
+      </div>
+
+      <div class="frame frame-deep">
+        <div class="d4-layout">
+          <div class="d4-left-panel" id="d4-spon-panel">
+            <div class="spon-sidebar-title">Presented by</div>
+            <div class="spon-sidebar-item"><div class="spon-name">SponsorOne</div><div class="spon-type">Title sponsor</div></div>
+            <div class="spon-sidebar-item"><div class="spon-name">PartnerCo</div><div class="spon-type">Segment sponsor</div></div>
+            <div class="spon-sidebar-item"><div class="spon-name">BrandThree</div><div class="spon-type">Supporting partner</div></div>
+            <div class="spon-sidebar-divider"></div>
+            <div class="spon-sidebar-ep">Episode 47</div>
+            <div class="spon-sidebar-ep" style="margin-top:2px">April 16, 2026</div>
+          </div>
+          <div class="d4-feeds">
+            <div class="d4-feed d4-feed-left">
+              <div class="feed-placeholder"><div class="circle"><span>&#9654;</span></div><p>Host</p></div>
+            </div>
+            <div class="d4-feed d4-feed-right">
+              <div class="feed-placeholder"><div class="circle"><span>&#9654;</span></div><p>Guest</p></div>
+            </div>
+          </div>
+          <div class="d4-right-panel" id="d4-sidebar">
+            <div class="sidebar-header">Segments</div>
+            <div class="seg-item done"><div class="seg-dot"></div><div class="seg-label">Intro &amp; market recap</div></div>
+            <div class="seg-item done"><div class="seg-dot"></div><div class="seg-label">Sarah Chen — VC landscape</div></div>
+            <div class="seg-item active"><div class="seg-dot"></div><div class="seg-label">Mark Torres — private credit</div></div>
+            <div class="seg-item upcoming"><div class="seg-dot"></div><div class="seg-label">Lisa Park — AI in fintech</div></div>
+            <div class="seg-item upcoming"><div class="seg-dot"></div><div class="seg-label">Roundtable discussion</div></div>
+            <div class="seg-item upcoming"><div class="seg-dot"></div><div class="seg-label">Listener Q&amp;A</div></div>
+            <div class="seg-item upcoming"><div class="seg-dot"></div><div class="seg-label">Week ahead preview</div></div>
+          </div>
+          <div class="d4-ticker ticker-row" id="d4-ticker">
+            <div class="ticker-label">Live</div>
+            <div class="ticker-scroll-wrap">
+              <div class="ticker-scroll">
+                <span class="ticker-item"><span class="ticker-dot"></span>Fed holds rates steady at 4.25% — signals two cuts by year end</span>
+                <span class="ticker-item"><span class="ticker-dot"></span>AAPL +2.3% after Q2 earnings beat</span>
+                <span class="ticker-item"><span class="ticker-dot"></span>EU antitrust probe targets major cloud providers</span>
+                <span class="ticker-item"><span class="ticker-dot"></span>Private credit AUM surpasses $2.1T globally</span>
+                <span class="ticker-item"><span class="ticker-dot"></span>ASX 200 closes at record high of 8,412</span>
+                <span class="ticker-item"><span class="ticker-dot"></span>New episode next Wednesday: AI regulation roundtable</span>
+                <span class="ticker-item"><span class="ticker-dot"></span>Fed holds rates steady at 4.25% — signals two cuts by year end</span>
+                <span class="ticker-item"><span class="ticker-dot"></span>AAPL +2.3% after Q2 earnings beat</span>
+                <span class="ticker-item"><span class="ticker-dot"></span>EU antitrust probe targets major cloud providers</span>
+                <span class="ticker-item"><span class="ticker-dot"></span>Private credit AUM surpasses $2.1T globally</span>
+                <span class="ticker-item"><span class="ticker-dot"></span>ASX 200 closes at record high of 8,412</span>
+                <span class="ticker-item"><span class="ticker-dot"></span>New episode next Wednesday: AI regulation roundtable</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="show-bug show-bug-sm" id="d4-bug">
+          <div class="logo-box">YCN</div>
+          <span class="show-name">Your Channel Name</span>
+        </div>
+        <div class="topic-banner topic-banner-sm topic-right" id="d4-topic" style="top:8px">
+          <span class="label">Now</span>
+          <span class="topic-text">Private credit &amp; direct lending</span>
+        </div>
+        <div class="lt lt-sm lt-d4-host" id="d4-lt-host">
+          <div class="lt-accent lt-accent-blue"></div>
+          <div class="lt-content"><div class="lt-name">James Mitchell</div><div class="lt-title">Host, Your Channel Name</div></div>
+        </div>
+        <div class="lt lt-sm lt-d4-guest" id="d4-lt-guest">
+          <div class="lt-accent lt-accent-teal"></div>
+          <div class="lt-content"><div class="lt-name">Mark Torres</div><div class="lt-title">Managing Director, Ares Capital</div></div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="active-btn" onclick="toggleEl('d4-bug',this)">Show bug</button>
+        <button class="active-btn" onclick="toggleEl('d4-topic',this)">Topic banner</button>
+        <button class="active-btn" onclick="toggleEl('d4-sidebar',this)">Segment sidebar</button>
+        <button class="active-btn" onclick="toggleEl('d4-spon-panel',this)">Sponsor panel</button>
+        <button class="active-btn" onclick="toggleEl('d4-lt-host',this)">Host lower third</button>
+        <button class="active-btn" onclick="toggleEl('d4-lt-guest',this)">Guest lower third</button>
+        <button class="active-btn" onclick="toggleEl('d4-ticker',this)">News ticker</button>
+      </div>
+
+      <div class="legend">
+        <div class="legend-item"><div class="legend-swatch" style="background:rgba(0,0,0,0.5);border-right:2px solid rgba(37,99,235,0.4)"></div>Left panel — sponsor names and tiers</div>
+        <div class="legend-item"><div class="legend-swatch" style="background:rgba(0,0,0,0.5);border-left:2px solid rgba(37,99,235,0.4)"></div>Right panel — segment rundown</div>
+        <div class="legend-item"><div class="legend-swatch" style="background:rgba(0,0,0,0.85)"></div>Scrolling ticker — headlines, data, promos</div>
+        <div class="legend-item"><div class="legend-swatch" style="background:rgba(37,99,235,0.5);border:2px solid rgba(37,99,235,0.7)"></div>Inset feeds — centred between panels</div>
+      </div>
+
+      <div class="note-box">
+        <strong>Usage notes:</strong> This is the most "broadcast TV" of the options — closest in spirit to Bloomberg or CNBC's data-screen era. Gives sponsors significantly more real estate than the bottom bar approach, which can be a selling point when pitching to sponsors.
+      </div>
+    </div>
+
+    <!-- ======================================================
+         DESIGN 5 — Single-feed Inset A
+         ====================================================== -->
+    <div class="tab-content" id="tab-5">
+      <p class="section-title">5. Single-feed A — inset feed with segment panel</p>
+      <p class="section-sub">Single inset feed with a dedicated segment panel on the right</p>
+      <p class="section-desc">The single-speaker version of Design 3. One video feed fills most of the frame, with a permanent right-side segment panel. Best for solo host segments or interviews where you cut between host and guest rather than showing both at once.</p>
+
+      <div class="changed-box">
+        <strong>What changed from Design 1</strong>
+        The video feed is now inset with a blue border instead of filling the frame edge-to-edge. The segment rundown has its own dedicated panel on the right rather than floating over the video. The speaker toggle below lets you swap between host (blue accent) and guest (teal accent) lower thirds.
+      </div>
+
+      <div class="frame frame-deep">
+        <div class="d5-layout">
+          <div class="d5-feed-area">
+            <div class="d5-feed">
+              <div class="feed-placeholder"><div class="circle"><span>&#9654;</span></div><p>Video feed</p></div>
+            </div>
+          </div>
+          <div class="d5-sidebar" id="d5-sidebar">
+            <div class="sidebar-header">Segments</div>
+            <div class="seg-item done"><div class="seg-dot"></div><div class="seg-label">Intro &amp; market recap</div></div>
+            <div class="seg-item done"><div class="seg-dot"></div><div class="seg-label">Sarah Chen — VC landscape</div></div>
+            <div class="seg-item active"><div class="seg-dot"></div><div class="seg-label">Mark Torres — private credit</div></div>
+            <div class="seg-item upcoming"><div class="seg-dot"></div><div class="seg-label">Lisa Park — AI in fintech</div></div>
+            <div class="seg-item upcoming"><div class="seg-dot"></div><div class="seg-label">Roundtable discussion</div></div>
+            <div class="seg-item upcoming"><div class="seg-dot"></div><div class="seg-label">Listener Q&amp;A</div></div>
+            <div class="seg-item upcoming"><div class="seg-dot"></div><div class="seg-label">Week ahead preview</div></div>
+          </div>
+        </div>
+        <div class="show-bug show-bug-sm" id="d5-bug">
+          <div class="logo-box">YCN</div>
+          <span class="show-name">Your Channel Name</span>
+        </div>
+        <div class="topic-banner topic-banner-sm" id="d5-topic" style="top:8px; right:145px">
+          <span class="label">Now</span>
+          <span class="topic-text">Private credit &amp; direct lending</span>
+        </div>
+        <div class="lt lt-d5" id="d5-lt">
+          <div class="lt-accent lt-accent-teal" id="d5-lt-accent"></div>
+          <div class="lt-content">
+            <div class="lt-name" id="d5-lt-name">Mark Torres</div>
+            <div class="lt-title" id="d5-lt-title">Managing Director, Ares Capital</div>
+          </div>
+        </div>
+        <div class="sponsor-bar" id="d5-sponsors">
+          <span class="spon-label">Presented by</span>
+          <div class="spon-logos">
+            <span class="spon-logo">SponsorOne</span><span class="spon-sep">|</span>
+            <span class="spon-logo">PartnerCo</span><span class="spon-sep">|</span>
+            <span class="spon-logo">BrandThree</span>
+          </div>
+          <span class="spon-right">EP 47 &middot; Apr 16</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="active-btn" onclick="toggleEl('d5-bug',this)">Show bug</button>
+        <button class="active-btn" onclick="toggleEl('d5-topic',this)">Topic banner</button>
+        <button class="active-btn" onclick="toggleEl('d5-sidebar',this)">Segment sidebar</button>
+        <button class="active-btn" onclick="toggleEl('d5-lt',this)">Lower third</button>
+        <button class="active-btn" onclick="toggleEl('d5-sponsors',this)">Sponsor bar</button>
+        <span class="control-label">Speaker</span>
+        <div class="speaker-toggle">
+          <button onclick="setSpeaker('d5','host',this)">Host</button>
+          <button class="active" onclick="setSpeaker('d5','guest',this)">Guest</button>
+        </div>
+      </div>
+
+      <div class="legend">
+        <div class="legend-item"><div class="legend-swatch" style="background:rgba(37,99,235,0.5);border:2px solid rgba(37,99,235,0.7)"></div>Inset feed with blue border — single active speaker</div>
+        <div class="legend-item"><div class="legend-swatch" style="background:rgba(0,0,0,0.5);border-left:2px solid rgba(37,99,235,0.4)"></div>Segment panel — always visible</div>
+        <div class="legend-item"><div class="legend-swatch" style="background:#2563eb"></div>Host lower third — blue accent</div>
+        <div class="legend-item"><div class="legend-swatch" style="background:#1d9e75"></div>Guest lower third — teal accent</div>
+      </div>
+
+      <div class="note-box">
+        <strong>Usage notes:</strong> Best when only one speaker is on screen at a time. Works well for in-studio interviews, talking heads, and pre-recorded pieces where you want the speaker to fill more of the frame than Design 6 allows.
+      </div>
+    </div>
+
+    <!-- ======================================================
+         DESIGN 6 — Single-feed Inset B (MODIFIED)
+         ====================================================== -->
+    <div class="tab-content" id="tab-6">
+      <p class="section-title">6. Single-feed B — dual sidebars + ticker</p>
+      <p class="section-sub">Broadcast-style layout with sponsors left, segments right, scrolling ticker below, single inset feed</p>
+      <p class="section-desc">The single-speaker version of Design 4 and the most data-screen-heavy of all six options. Feed is noticeably smaller than in Design 5 but gains significant context around it — sponsors get tiered labelling on the left, segment rundown on the right, and a live ticker runs along the bottom.</p>
+
+      <div class="changed-box">
+        <strong>What changed from Design 5</strong>
+        Sponsors moved from a bottom bar to a left sidebar with tiered labelling. A scrolling news ticker replaces the sponsor bar along the bottom. Channel name now sits at the top-left corner of the entire frame, with the topic banner at the top-right — sidebar titles shift down slightly so they don't conflict.
+      </div>
+
+      <div class="frame frame-deep">
+        <div class="d6-layout">
+          <div class="d6-left-panel" id="d6-spon-panel">
+            <div class="spon-sidebar-title">Presented by</div>
+            <div class="spon-sidebar-item"><div class="spon-name">SponsorOne</div><div class="spon-type">Title sponsor</div></div>
+            <div class="spon-sidebar-item"><div class="spon-name">PartnerCo</div><div class="spon-type">Segment sponsor</div></div>
+            <div class="spon-sidebar-item"><div class="spon-name">BrandThree</div><div class="spon-type">Supporting partner</div></div>
+            <div class="spon-sidebar-divider"></div>
+            <div class="spon-sidebar-ep">Episode 47</div>
+            <div class="spon-sidebar-ep" style="margin-top:2px">April 16, 2026</div>
+          </div>
+          <div class="d6-feed-area">
+            <div class="d6-feed">
+              <div class="feed-placeholder"><div class="circle"><span>&#9654;</span></div><p>Video feed</p></div>
+            </div>
+          </div>
+          <div class="d6-right-panel" id="d6-sidebar">
+            <div class="sidebar-header">Segments</div>
+            <div class="seg-item done"><div class="seg-dot"></div><div class="seg-label">Intro &amp; market recap</div></div>
+            <div class="seg-item done"><div class="seg-dot"></div><div class="seg-label">Sarah Chen — VC landscape</div></div>
+            <div class="seg-item active"><div class="seg-dot"></div><div class="seg-label">Mark Torres — private credit</div></div>
+            <div class="seg-item upcoming"><div class="seg-dot"></div><div class="seg-label">Lisa Park — AI in fintech</div></div>
+            <div class="seg-item upcoming"><div class="seg-dot"></div><div class="seg-label">Roundtable discussion</div></div>
+            <div class="seg-item upcoming"><div class="seg-dot"></div><div class="seg-label">Listener Q&amp;A</div></div>
+            <div class="seg-item upcoming"><div class="seg-dot"></div><div class="seg-label">Week ahead preview</div></div>
+          </div>
+          <div class="d6-ticker ticker-row" id="d6-ticker">
+            <div class="ticker-label">Live</div>
+            <div class="ticker-scroll-wrap">
+              <div class="ticker-scroll">
+                <span class="ticker-item"><span class="ticker-dot"></span>Fed holds rates steady at 4.25% — signals two cuts by year end</span>
+                <span class="ticker-item"><span class="ticker-dot"></span>AAPL +2.3% after Q2 earnings beat</span>
+                <span class="ticker-item"><span class="ticker-dot"></span>EU antitrust probe targets major cloud providers</span>
+                <span class="ticker-item"><span class="ticker-dot"></span>Private credit AUM surpasses $2.1T globally</span>
+                <span class="ticker-item"><span class="ticker-dot"></span>ASX 200 closes at record high of 8,412</span>
+                <span class="ticker-item"><span class="ticker-dot"></span>New episode next Wednesday: AI regulation roundtable</span>
+                <span class="ticker-item"><span class="ticker-dot"></span>Fed holds rates steady at 4.25% — signals two cuts by year end</span>
+                <span class="ticker-item"><span class="ticker-dot"></span>AAPL +2.3% after Q2 earnings beat</span>
+                <span class="ticker-item"><span class="ticker-dot"></span>EU antitrust probe targets major cloud providers</span>
+                <span class="ticker-item"><span class="ticker-dot"></span>Private credit AUM surpasses $2.1T globally</span>
+                <span class="ticker-item"><span class="ticker-dot"></span>ASX 200 closes at record high of 8,412</span>
+                <span class="ticker-item"><span class="ticker-dot"></span>New episode next Wednesday: AI regulation roundtable</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="show-bug show-bug-sm" id="d6-bug">
+          <div class="logo-box">YCN</div>
+          <span class="show-name">Your Channel Name</span>
+        </div>
+        <div class="topic-banner topic-banner-sm topic-right" id="d6-topic" style="top:8px">
+          <span class="label">Now</span>
+          <span class="topic-text">Private credit &amp; direct lending</span>
+        </div>
+        <div class="lt lt-sm lt-d6" id="d6-lt">
+          <div class="lt-accent lt-accent-teal" id="d6-lt-accent"></div>
+          <div class="lt-content">
+            <div class="lt-name" id="d6-lt-name">Mark Torres</div>
+            <div class="lt-title" id="d6-lt-title">Managing Director, Ares Capital</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="active-btn" onclick="toggleEl('d6-bug',this)">Show bug</button>
+        <button class="active-btn" onclick="toggleEl('d6-topic',this)">Topic banner</button>
+        <button class="active-btn" onclick="toggleEl('d6-sidebar',this)">Segment sidebar</button>
+        <button class="active-btn" onclick="toggleEl('d6-spon-panel',this)">Sponsor panel</button>
+        <button class="active-btn" onclick="toggleEl('d6-lt',this)">Lower third</button>
+        <button class="active-btn" onclick="toggleEl('d6-ticker',this)">News ticker</button>
+        <span class="control-label">Speaker</span>
+        <div class="speaker-toggle">
+          <button onclick="setSpeaker('d6','host',this)">Host</button>
+          <button class="active" onclick="setSpeaker('d6','guest',this)">Guest</button>
+        </div>
+      </div>
+
+      <div class="legend">
+        <div class="legend-item"><div class="legend-swatch" style="background:rgba(0,0,0,0.5);border-right:2px solid rgba(37,99,235,0.4)"></div>Left panel — sponsors with tiered labelling</div>
+        <div class="legend-item"><div class="legend-swatch" style="background:rgba(0,0,0,0.5);border-left:2px solid rgba(37,99,235,0.4)"></div>Right panel — segment rundown</div>
+        <div class="legend-item"><div class="legend-swatch" style="background:rgba(0,0,0,0.85)"></div>Scrolling ticker — headlines, data, promos</div>
+        <div class="legend-item"><div class="legend-swatch" style="background:rgba(37,99,235,0.5);border:2px solid rgba(37,99,235,0.7)"></div>Centre feed — single active speaker, framed by panels</div>
+      </div>
+
+      <div class="note-box">
+        <strong>Usage notes:</strong> The most visually dense of all six designs. Works well for solo segments like intro/outro, market recap, or listener Q&amp;A where the visual focus isn't purely on the speaker's face. Could be paired with Design 4 for interviews and Design 5 for in-studio content — using different layouts for different show modes gives each segment type a distinct visual identity.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function showTab(n) {
+      document.querySelectorAll('.tab-content').forEach(function(el) { el.classList.remove('visible'); });
+      document.querySelectorAll('.tab-btn').forEach(function(el) { el.classList.remove('active'); });
+      document.getElementById('tab-' + n).classList.add('visible');
+      document.querySelectorAll('.tab-btn')[n - 1].classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function toggleEl(id, btn) {
+      var el = document.getElementById(id);
+      var vis = el.style.display !== 'none';
+      el.style.display = vis ? 'none' : '';
+      if (vis) btn.classList.remove('active-btn');
+      else btn.classList.add('active-btn');
+    }
+    function setSpeaker(prefix, who, btn) {
+      var parent = btn.parentElement;
+      parent.querySelectorAll('button').forEach(function(b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      var accent = document.getElementById(prefix + '-lt-accent');
+      var name = document.getElementById(prefix + '-lt-name');
+      var title = document.getElementById(prefix + '-lt-title');
+      if (who === 'host') {
+        accent.className = 'lt-accent lt-accent-blue';
+        name.textContent = 'James Mitchell';
+        title.textContent = 'Host, Your Channel Name';
+      } else {
+        accent.className = 'lt-accent lt-accent-teal';
+        name.textContent = 'Mark Torres';
+        title.textContent = 'Managing Director, Ares Capital';
+      }
+    }
+  </script>
+</body>
+</html>
